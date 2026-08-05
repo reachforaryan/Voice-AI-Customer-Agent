@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Voice AI Customer Agent — Test Client</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; }
+  #record-btn {
+    font-size: 1rem; padding: 14px 28px; border-radius: 999px; border: none;
+    background: #2563eb; color: white; cursor: pointer;
+  }
+  #record-btn.recording { background: #dc2626; }
+  #log { margin-top: 24px; }
+  .turn { margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; background: #f4f4f5; }
+  .turn .role { font-weight: 600; font-size: 0.8rem; color: #6b7280; text-transform: uppercase; }
+  .turn .tools { font-size: 0.75rem; color: #059669; margin-top: 4px; }
+  #status { color: #6b7280; margin-top: 8px; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+  <h1>🎙️ Voice AI Customer Agent</h1>
+  <p>Hold the button, ask about an order (try order ID <code>1001</code>, <code>1002</code>, or <code>1003</code>) or a policy question, then release.</p>
+  <button id="record-btn">Hold to talk</button>
+  <div id="status"></div>
+  <div id="log"></div>
+
+<script>
+const sessionId = "browser-" + Math.random().toString(36).slice(2);
+const btn = document.getElementById("record-btn");
+const status = document.getElementById("status");
+const log = document.getElementById("log");
+
+let mediaRecorder;
+let chunks = [];
+
+async function startRecording() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  mediaRecorder = new MediaRecorder(stream);
+  chunks = [];
+  mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+  mediaRecorder.onstop = onRecordingStop;
+  mediaRecorder.start();
+  btn.classList.add("recording");
+  btn.textContent = "Release to send";
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    mediaRecorder.stop();
+    mediaRecorder.stream.getTracks().forEach((t) => t.stop());
+  }
+  btn.classList.remove("recording");
+  btn.textContent = "Hold to talk";
+}
+
+async function onRecordingStop() {
+  status.textContent = "Thinking…";
+  const blob = new Blob(chunks, { type: "audio/webm" });
+
+  const form = new FormData();
+  form.append("session_id", sessionId);
+  form.append("audio", blob, "clip.webm");
+
+  const resp = await fetch("/voice/chat", { method: "POST", body: form });
+  if (!resp.ok) {
+    status.textContent = "Error: " + resp.status;
+    return;
+  }
+
+  const transcript = decodeURIComponent(escape(atob(resp.headers.get("X-Transcript") || "")));
+  const reply = decodeURIComponent(escape(atob(resp.headers.get("X-Reply") || "")));
+  const tools = resp.headers.get("X-Tool-Calls") || "";
+
+  const audioBuf = await resp.arrayBuffer();
+  const audioUrl = URL.createObjectURL(new Blob([audioBuf], { type: "audio/mpeg" }));
+  new Audio(audioUrl).play();
+
+  appendTurn("You", transcript);
+  appendTurn("Ava", reply, tools);
+  status.textContent = "";
+}
+
+function appendTurn(role, text, tools) {
+  const div = document.createElement("div");
+  div.className = "turn";
+  div.innerHTML = `<div class="role">${role}</div><div>${text}</div>` +
+    (tools ? `<div class="tools">tools used: ${tools}</div>` : "");
+  log.appendChild(div);
+}
+
+btn.addEventListener("mousedown", startRecording);
+btn.addEventListener("mouseup", stopRecording);
+btn.addEventListener("touchstart", (e) => { e.preventDefault(); startRecording(); });
+btn.addEventListener("touchend", (e) => { e.preventDefault(); stopRecording(); });
+</script>
+</body>
+</html>
