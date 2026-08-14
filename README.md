@@ -5,6 +5,21 @@ conversational memory, and tool calling — wired up to real phone calls via Twi
 with a FastAPI backend and a LangGraph agent brain.
 
 ```
+
+---
+![Project Home](images/rp4.png)
+---
+
+---
+![Project Home](images/rp4.png)
+---
+
+---
+![Project Home](images/rp4.png)
+---
+
+
+
 Caller ──(phone call)──> Twilio ──(Media Stream WS)──> FastAPI
                                                           │
                                                           ▼
