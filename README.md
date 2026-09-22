@@ -4,7 +4,7 @@ An AI-powered voice assistant for customer support: speech-to-text, text-to-spee
 conversational memory, and tool calling — wired up to real phone calls via Twilio,
 with a FastAPI backend and a LangGraph agent brain.
 
-```
+
 
 ---
 ![Project Home](images/va1.png)
@@ -18,7 +18,7 @@ with a FastAPI backend and a LangGraph agent brain.
 ![Project Home](images/va3.png)
 ---
 
-
+```
 
 Caller ──(phone call)──> Twilio ──(Media Stream WS)──> FastAPI
                                                           │
