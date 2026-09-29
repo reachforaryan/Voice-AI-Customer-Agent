@@ -2,47 +2,723 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Voice AI Customer Agent — Test Client</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Voice AI Customer Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
 <style>
-  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
-  h1 { font-size: 1.4rem; }
-  #record-btn {
-    font-size: 1rem; padding: 14px 28px; border-radius: 999px; border: none;
-    background: #2563eb; color: white; cursor: pointer;
+  :root {
+    --bg: #0c0e12;
+    --surface: #14171f;
+    --surface-elevated: #1b1f2a;
+    --surface-hover: #222736;
+    --border: #262c3a;
+    --border-strong: #343c4f;
+    --text: #f3f5f8;
+    --text-secondary: #9aa4b6;
+    --text-muted: #6c7689;
+    --accent: #10b981;
+    --accent-dim: rgba(16, 185, 129, 0.14);
+    --accent-border: rgba(16, 185, 129, 0.35);
+    --danger: #ef4444;
+    --danger-dim: rgba(239, 68, 68, 0.15);
+    --user-bubble: #1e293b;
+    --user-border: #334155;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   }
-  #record-btn.recording { background: #dc2626; }
-  #log { margin-top: 24px; }
-  .turn { margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; background: #f4f4f5; }
-  .turn .role { font-weight: 600; font-size: 0.8rem; color: #6b7280; text-transform: uppercase; }
-  .turn .tools { font-size: 0.75rem; color: #059669; margin-top: 4px; }
-  #status { color: #6b7280; margin-top: 8px; font-size: 0.9rem; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  ::selection {
+    background: var(--accent-dim);
+    color: var(--text);
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Custom scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+  /* Header */
+  header {
+    border-bottom: 1px solid var(--border);
+    background: rgba(20, 23, 31, 0.85);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .header-inner {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .brand-sub {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
+  }
+
+  .dot.recording {
+    background: var(--danger);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+    animation: pulse 1.1s ease-in-out infinite;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn-ghost:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  /* Main layout */
+  .shell {
+    max-width: 1040px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px;
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* Chat Panel */
+  .console-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    min-height: 580px;
+    max-height: calc(100vh - 130px);
+    overflow: hidden;
+  }
+
+  .transcript {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    margin: auto 0;
+    text-align: center;
+    padding: 32px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .empty-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .empty-state h2 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .empty-state p {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    max-width: 420px;
+  }
+
+  .quick-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .chip {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  }
+
+  .chip:hover {
+    background: var(--surface-hover);
+    border-color: var(--accent-border);
+    transform: translateY(-1px);
+  }
+
+  /* Messages */
+  .turn {
+    display: flex;
+    flex-direction: column;
+    max-width: 82%;
+    gap: 6px;
+    animation: fadeUp 0.2s ease-out;
+  }
+
+  .turn.user {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+
+  .turn.assistant {
+    align-self: flex-start;
+    align-items: flex-start;
+  }
+
+  .turn-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 4px;
+  }
+
+  .bubble {
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    font-size: 0.92rem;
+    line-height: 1.55;
+    border: 1px solid var(--border);
+    background: var(--surface-elevated);
+    color: var(--text);
+  }
+
+  .turn.user .bubble {
+    background: var(--user-bubble);
+    border-color: var(--user-border);
+    border-bottom-right-radius: 4px;
+  }
+
+  .turn.assistant .bubble {
+    border-bottom-left-radius: 4px;
+  }
+
+  .turn-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0 2px;
+  }
+
+  .tool-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .replay-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .replay-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  /* Composer */
+  .composer {
+    border-top: 1px solid var(--border);
+    background: var(--surface-elevated);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .status-line {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    min-height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .status-line.error { color: var(--danger); }
+
+  .composer-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .text-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .text-input::placeholder { color: var(--text-muted); }
+  .text-input:focus { border-color: var(--accent); }
+
+  .btn-send {
+    background: var(--surface-hover);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 11px 16px;
+    border-radius: var(--radius-md);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn-send:hover {
+    background: #2b3244;
+    border-color: var(--accent-border);
+  }
+
+  #record-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--accent-border);
+    background: var(--accent);
+    color: #052016;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  #record-btn:hover {
+    filter: brightness(1.06);
+  }
+
+  #record-btn:active {
+    transform: scale(0.98);
+  }
+
+  #record-btn.recording {
+    background: var(--danger);
+    border-color: rgba(239, 68, 68, 0.6);
+    color: #ffffff;
+    box-shadow: 0 0 0 4px var(--danger-dim);
+  }
+
+  /* Sidebar */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .info-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+  }
+
+  .info-block h3 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .kv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.8rem;
+  }
+
+  .kv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    color: var(--text);
+    background: var(--surface-elevated);
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+
+  .tool-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tool-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  .order-hint {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+  }
+
+  .order-pills {
+    display: flex;
+    gap: 6px;
+  }
+
+  .order-btn {
+    flex: 1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 0;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .order-btn:hover {
+    border-color: var(--accent-border);
+    background: var(--surface-hover);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 820px) {
+    .shell {
+      grid-template-columns: 1fr;
+      padding: 16px;
+    }
+    .header-inner { padding: 12px 16px; }
+    .status-pill { display: none; }
+    .composer-row { flex-wrap: wrap; }
+    #record-btn { width: 100%; justify-content: center; }
+  }
 </style>
 </head>
 <body>
-  <h1>🎙️ Voice AI Customer Agent</h1>
-  <p>Hold the button, ask about an order (try order ID <code>1001</code>, <code>1002</code>, or <code>1003</code>) or a policy question, then release.</p>
-  <button id="record-btn">Hold to talk</button>
-  <div id="status"></div>
-  <div id="log"></div>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Voice AI Customer Agent</h1>
+          <div class="brand-sub">LangGraph · Whisper STT · OpenAI TTS</div>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <div class="status-pill" id="model-pill">
+          <span class="dot" id="status-dot"></span>
+          <span id="model-label">gpt-4o-mini</span>
+        </div>
+        <button class="btn-ghost" id="reset-btn" type="button">New session</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="console-panel" aria-label="Conversation">
+      <div class="transcript" id="log">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 10v3"/>
+              <path d="M6 6v11"/>
+              <path d="M10 3v18"/>
+              <path d="M14 8v7"/>
+              <path d="M18 5v13"/>
+              <path d="M22 10v3"/>
+            </svg>
+          </div>
+          <h2>Talk or type to test Ava</h2>
+          <p>Hold the voice button to speak through your microphone, or send a text message below to test order lookups and policy queries.</p>
+          <div class="quick-prompts">
+            <button class="chip" type="button" data-prompt="Where is my order 1001?">Where is order 1001?</button>
+            <button class="chip" type="button" data-prompt="What is your return policy?">Return policy</button>
+            <button class="chip" type="button" data-prompt="Can someone call me back tomorrow morning?">Schedule callback</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <div class="status-line" id="status">
+          <span id="status-text">Ready — hold mic button to talk or type below</span>
+          <span class="mono" id="session-badge"></span>
+        </div>
+        <form class="composer-row" id="chat-form">
+          <input
+            type="text"
+            class="text-input"
+            id="text-input"
+            placeholder="Ask about an order or support policy…"
+            autocomplete="off"
+          />
+          <button class="btn-send" type="submit">Send</button>
+          <button id="record-btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+            <span id="record-label">Hold to talk</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="info-block">
+        <h3>Sample Orders</h3>
+        <p class="order-hint">Click an order ID to query its live status from the mock store:</p>
+        <div class="order-pills">
+          <button class="order-btn" type="button" data-prompt="Check the status of order 1001">#1001</button>
+          <button class="order-btn" type="button" data-prompt="Check the status of order 1002">#1002</button>
+          <button class="order-btn" type="button" data-prompt="Check the status of order 1003">#1003</button>
+        </div>
+      </div>
+
+      <div class="info-block">
+        <h3>Agent Pipeline</h3>
+        <div class="kv-list">
+          <div class="kv-row"><span>LLM</span><span class="mono" id="kv-agent">gpt-4o-mini</span></div>
+          <div class="kv-row"><span>STT</span><span class="mono" id="kv-stt">whisper-1</span></div>
+          <div class="kv-row"><span>TTS</span><span class="mono" id="kv-tts">tts-1</span></div>
+          <div class="kv-row"><span>Memory</span><span class="mono">MemorySaver</span></div>
+        </div>
+      </div>
+
+      <div class="info-block">
+        <h3>Available Tools</h3>
+        <div class="tool-list">
+          <span class="tool-pill">get_order_status</span>
+          <span class="tool-pill">check_policy</span>
+          <span class="tool-pill">schedule_callback</span>
+          <span class="tool-pill">escalate_to_human</span>
+        </div>
+      </div>
+    </aside>
+  </main>
 
 <script>
-const sessionId = "browser-" + Math.random().toString(36).slice(2);
+let sessionId = createSessionId();
 const btn = document.getElementById("record-btn");
-const status = document.getElementById("status");
+const recordLabel = document.getElementById("record-label");
+const statusText = document.getElementById("status-text");
+const statusLine = document.getElementById("status");
+const statusDot = document.getElementById("status-dot");
 const log = document.getElementById("log");
+const emptyState = document.getElementById("empty-state");
+const sessionBadge = document.getElementById("session-badge");
+const chatForm = document.getElementById("chat-form");
+const textInput = document.getElementById("text-input");
+const resetBtn = document.getElementById("reset-btn");
 
 let mediaRecorder;
 let chunks = [];
 
+function createSessionId() {
+  return "web-" + Math.random().toString(36).slice(2, 8);
+}
+
+function updateSessionBadge() {
+  sessionBadge.textContent = sessionId;
+}
+updateSessionBadge();
+
+async function loadHealth() {
+  try {
+    const res = await fetch("/health");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.agent_model) {
+      document.getElementById("model-label").textContent = data.agent_model;
+      document.getElementById("kv-agent").textContent = data.agent_model;
+    }
+    if (data.stt_model) document.getElementById("kv-stt").textContent = data.stt_model;
+    if (data.tts_model) document.getElementById("kv-tts").textContent = data.tts_model;
+  } catch (_) {}
+}
+loadHealth();
+
+function setStatus(message, isError = false) {
+  statusText.textContent = message;
+  statusLine.classList.toggle("error", isError);
+}
+
 async function startRecording() {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  mediaRecorder = new MediaRecorder(stream);
-  chunks = [];
-  mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
-  mediaRecorder.onstop = onRecordingStop;
-  mediaRecorder.start();
-  btn.classList.add("recording");
-  btn.textContent = "Release to send";
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+    chunks = [];
+    mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+    mediaRecorder.onstop = onRecordingStop;
+    mediaRecorder.start();
+    btn.classList.add("recording");
+    statusDot.classList.add("recording");
+    recordLabel.textContent = "Release to send";
+    setStatus("Listening… release when finished speaking");
+  } catch (err) {
+    setStatus("Microphone access denied — you can still use text chat below", true);
+  }
 }
 
 function stopRecording() {
@@ -51,43 +727,129 @@ function stopRecording() {
     mediaRecorder.stream.getTracks().forEach((t) => t.stop());
   }
   btn.classList.remove("recording");
-  btn.textContent = "Hold to talk";
+  statusDot.classList.remove("recording");
+  recordLabel.textContent = "Hold to talk";
 }
 
 async function onRecordingStop() {
-  status.textContent = "Thinking…";
+  setStatus("Transcribing & thinking…");
   const blob = new Blob(chunks, { type: "audio/webm" });
 
   const form = new FormData();
   form.append("session_id", sessionId);
   form.append("audio", blob, "clip.webm");
 
-  const resp = await fetch("/voice/chat", { method: "POST", body: form });
-  if (!resp.ok) {
-    status.textContent = "Error: " + resp.status;
-    return;
+  try {
+    const resp = await fetch("/voice/chat", { method: "POST", body: form });
+    if (!resp.ok) {
+      setStatus("Request failed (" + resp.status + ")", true);
+      return;
+    }
+
+    const transcript = decodeURIComponent(escape(atob(resp.headers.get("X-Transcript") || "")));
+    const reply = decodeURIComponent(escape(atob(resp.headers.get("X-Reply") || "")));
+    const toolsRaw = resp.headers.get("X-Tool-Calls") || "";
+    const tools = toolsRaw ? toolsRaw.split(",").filter(Boolean) : [];
+
+    const audioBuf = await resp.arrayBuffer();
+    const audioUrl = URL.createObjectURL(new Blob([audioBuf], { type: "audio/mpeg" }));
+    new Audio(audioUrl).play();
+
+    appendTurn("user", "You", transcript);
+    appendTurn("assistant", "Ava", reply, tools, audioUrl);
+    setStatus("Ready — hold mic button to talk or type below");
+  } catch (err) {
+    setStatus("Network error while contacting /voice/chat", true);
+  }
+}
+
+async function sendTextMessage(message) {
+  const trimmed = message.trim();
+  if (!trimmed) return;
+
+  appendTurn("user", "You", trimmed);
+  textInput.value = "";
+  setStatus("Ava is thinking…");
+
+  try {
+    const resp = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, message: trimmed }),
+    });
+    if (!resp.ok) {
+      setStatus("Request failed (" + resp.status + ")", true);
+      return;
+    }
+    const data = await resp.json();
+    appendTurn("assistant", "Ava", data.reply, data.tool_calls || []);
+    setStatus("Ready — hold mic button to talk or type below");
+  } catch (err) {
+    setStatus("Network error while contacting /chat", true);
+  }
+}
+
+function appendTurn(kind, role, text, tools = [], audioUrl = null) {
+  if (emptyState) emptyState.style.display = "none";
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "turn " + kind;
+
+  const meta = document.createElement("div");
+  meta.className = "turn-meta";
+  meta.textContent = role;
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = text;
+
+  wrapper.appendChild(meta);
+  wrapper.appendChild(bubble);
+
+  if ((tools && tools.length) || audioUrl) {
+    const footer = document.createElement("div");
+    footer.className = "turn-footer";
+
+    const uniqueTools = [...new Set(tools)];
+    uniqueTools.forEach((toolName) => {
+      const badge = document.createElement("span");
+      badge.className = "tool-badge";
+      badge.textContent = toolName;
+      footer.appendChild(badge);
+    });
+
+    if (audioUrl) {
+      const replay = document.createElement("button");
+      replay.type = "button";
+      replay.className = "replay-btn";
+      replay.textContent = "Replay audio";
+      replay.addEventListener("click", () => new Audio(audioUrl).play());
+      footer.appendChild(replay);
+    }
+
+    wrapper.appendChild(footer);
   }
 
-  const transcript = decodeURIComponent(escape(atob(resp.headers.get("X-Transcript") || "")));
-  const reply = decodeURIComponent(escape(atob(resp.headers.get("X-Reply") || "")));
-  const tools = resp.headers.get("X-Tool-Calls") || "";
-
-  const audioBuf = await resp.arrayBuffer();
-  const audioUrl = URL.createObjectURL(new Blob([audioBuf], { type: "audio/mpeg" }));
-  new Audio(audioUrl).play();
-
-  appendTurn("You", transcript);
-  appendTurn("Ava", reply, tools);
-  status.textContent = "";
+  log.appendChild(wrapper);
+  log.scrollTop = log.scrollHeight;
 }
 
-function appendTurn(role, text, tools) {
-  const div = document.createElement("div");
-  div.className = "turn";
-  div.innerHTML = `<div class="role">${role}</div><div>${text}</div>` +
-    (tools ? `<div class="tools">tools used: ${tools}</div>` : "");
-  log.appendChild(div);
-}
+chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  sendTextMessage(textInput.value);
+});
+
+document.querySelectorAll("[data-prompt]").forEach((el) => {
+  el.addEventListener("click", () => sendTextMessage(el.dataset.prompt));
+});
+
+resetBtn.addEventListener("click", () => {
+  sessionId = createSessionId();
+  updateSessionBadge();
+  log.querySelectorAll(".turn").forEach((n) => n.remove());
+  if (emptyState) emptyState.style.display = "flex";
+  setStatus("Started new session");
+});
 
 btn.addEventListener("mousedown", startRecording);
 btn.addEventListener("mouseup", stopRecording);

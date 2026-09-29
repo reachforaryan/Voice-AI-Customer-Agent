@@ -2,9 +2,8 @@
 
 An AI-powered voice assistant for customer support that handles real phone calls via Twilio as well as browser voice and text chat, combining speech-to-text, text-to-speech, conversational memory, and tool calling.
 
-![Screenshot 1](images/va1.png)
-![Screenshot 2](images/va2.png)
-![Screenshot 3](images/va3.png)
+![Voice AI Console — Home](images/va1.png)
+![Voice AI Console — Conversation](images/va2.png)
 
 ## About & How It Works
 
